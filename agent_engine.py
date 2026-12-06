@@ -47,7 +47,7 @@ def create_sub_agent(agent_name: str, role_description: str) -> str:
 search_tool = DuckDuckGoSearchRun()
 
 def build_master_agent(api_key: str):
-    llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", google_api_key=api_key, temperature=0.3)
+    llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", google_api_key=api_key, temperature=0.3)
     tools = [search_tool, save_memory, recall_memories, install_github_skill, create_sub_agent]
 
     system_prompt = (
