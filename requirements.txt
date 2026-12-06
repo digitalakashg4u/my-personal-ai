@@ -1,4 +1,5 @@
 gradio
 langgraph
 langchain-google-genai
+langchain-community
 duckduckgo-search
