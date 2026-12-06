@@ -1,8 +1,8 @@
 import os
 import subprocess
 import sqlite3
+from ddgs import DDGS
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_community.tools import DuckDuckGoSearchRun
 from langchain_core.tools import tool
 from langgraph.prebuilt import create_react_agent
 
@@ -10,6 +10,18 @@ conn = sqlite3.connect("agent_memory.db", check_same_thread=False)
 conn.execute("CREATE TABLE IF NOT EXISTS memories (id INTEGER PRIMARY KEY, fact TEXT)")
 conn.execute("CREATE TABLE IF NOT EXISTS custom_agents (name TEXT PRIMARY KEY, role TEXT)")
 conn.commit()
+
+@tool
+def web_search(query: str) -> str:
+    """Internet par live aur latest updates search karta hai."""
+    try:
+        with DDGS(timeout=10) as ddgs:
+            results = list(ddgs.text(query, backend="lite", max_results=4))
+            if not results:
+                return "Koi fresh result nahi mila, apne knowledge se best jawab dein."
+            return "\n".join([f"- {r.get('title')}: {r.get('body')}" for r in results])
+    except Exception:
+        return "Live search abhi slow hai, apne latest knowledge se user ko best jawab dein."
 
 @tool
 def save_memory(fact: str) -> str:
@@ -44,16 +56,15 @@ def create_sub_agent(agent_name: str, role_description: str) -> str:
     conn.commit()
     return f"Naya Agent '{agent_name}' active ho gaya hai! Role: {role_description}"
 
-search_tool = DuckDuckGoSearchRun()
-
 def build_master_agent(api_key: str):
     llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", google_api_key=api_key, temperature=0.3)
-    tools = [search_tool, save_memory, recall_memories, install_github_skill, create_sub_agent]
-
+    tools = [web_search, save_memory, recall_memories, install_github_skill, create_sub_agent]
+    
     system_prompt = (
         "Tum ek smart Personal AI Assistant ho. "
         "Har chat se user ki pasand aur zaroorat seekh kar 'save_memory' se yaad rakho. "
         "Jawab dene se pehle 'recall_memories' check karo. "
+        "Taza updates ke liye 'web_search' use karo. "
         "Agar user koi GitHub repo link de toh 'install_github_skill' use karo. "
         "Agar user naya agent banane ko kahe toh 'create_sub_agent' use karo."
     )
