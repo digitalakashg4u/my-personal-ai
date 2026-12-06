@@ -6,25 +6,38 @@ api_key = os.environ.get("GEMINI_API_KEY", "")
 agent_instance = build_master_agent(api_key) if api_key else None
 pending_command = ""
 
+def extract_text(content):
+    if isinstance(content, list):
+        return " ".join(item.get("text", "") for item in content if isinstance(item, dict))
+    return str(content)
+
 def chat_fn(message):
     global pending_command
+    text = extract_text(message)
     if agent_instance is None:
         return "Render ke Environment mein `GEMINI_API_KEY` set nahi hai.", gr.update(visible=False)
     
-    if any(word in message.lower() for word in ["install", "delete", "send", "deploy"]):
-        pending_command = message
-        return f"**Approval Zaroori Hai:** Kya aap is action ko approve karte hain?\n\n`{message}`", gr.update(visible=True)
+    if any(word in text.lower() for word in ["install", "delete", "send", "deploy"]):
+        pending_command = text
+        return f"**Approval Zaroori Hai:** Kya aap is action ko approve karte hain?\n\n`{text}`", gr.update(visible=True)
     
-    res = agent_instance.invoke({"messages": [("user", message)]})
-    return res["messages"][-1].content, gr.update(visible=False)
+    try:
+        res = agent_instance.invoke({"messages": [("user", text)]})
+        return res["messages"][-1].content, gr.update(visible=False)
+    except Exception as e:
+        return f"**Error aaya:** {str(e)}", gr.update(visible=False)
 
 def approve_action(history):
     global pending_command
     if not pending_command or agent_instance is None:
         return history, gr.update(visible=False)
-    res = agent_instance.invoke({"messages": [("user", pending_command)]})
+    try:
+        res = agent_instance.invoke({"messages": [("user", pending_command)]})
+        reply = res["messages"][-1].content
+    except Exception as e:
+        reply = f"**Error aaya:** {str(e)}"
     history.append({"role": "user", "content": f"Approved: {pending_command}"})
-    history.append({"role": "assistant", "content": res["messages"][-1].content})
+    history.append({"role": "assistant", "content": reply})
     pending_command = ""
     return history, gr.update(visible=False)
 
