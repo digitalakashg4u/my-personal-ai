@@ -1,6 +1,4 @@
-chainlit>=2.4.0
-opentelemetry-sdk==1.27.0
-langgraph>=0.2.60
-langchain-google-genai>=2.0.7
-langchain-community>=0.3.13
-duckduckgo-search>=7.1.0
+gradio
+langgraph
+langchain-google-genai
+duckduckgo-search
