@@ -15,21 +15,30 @@ def extract_text(content):
 def get_chat_list():
     if not sb:
         return []
-    res = sb.table("chats").select("id, title").order("updated_at", desc=True).limit(20).execute()
-    return [(r["title"], r["id"]) for r in res.data]
+    try:
+        res = sb.table("chats").select("id, title").order("updated_at", desc=True).limit(20).execute()
+        return [(r["title"], r["id"]) for r in res.data]
+    except Exception:
+        return []
 
 def save_chat_db(chat_id, history):
     if not sb or not history:
         return
-    first_msg = extract_text(history[0]["content"])[:35] or "New Chat"
-    sb.table("chats").upsert({"id": chat_id, "title": first_msg, "messages": history}).execute()
+    try:
+        first_msg = extract_text(history[0]["content"])[:35] or "New Chat"
+        sb.table("chats").upsert({"id": chat_id, "title": first_msg, "messages": history}).execute()
+    except Exception:
+        pass
 
 def load_chat(selected_id):
     if not sb or not selected_id:
         return str(uuid.uuid4()), []
-    res = sb.table("chats").select("messages").eq("id", selected_id).execute()
-    if res.data:
-        return selected_id, res.data[0]["messages"]
+    try:
+        res = sb.table("chats").select("messages").eq("id", selected_id).execute()
+        if res.data:
+            return selected_id, res.data[0]["messages"]
+    except Exception:
+        pass
     return str(uuid.uuid4()), []
 
 def new_chat():
@@ -102,7 +111,7 @@ custom_css = """
 footer { display: none !important; }
 """
 
-with gr.Blocks(title="Personal AI", css=custom_css, theme=gr.themes.Soft()) as demo:
+with gr.Blocks(title="Personal AI", css=custom_css) as demo:
     current_chat_id = gr.State(lambda: str(uuid.uuid4()))
 
     with gr.Sidebar(open=False):
@@ -110,7 +119,7 @@ with gr.Blocks(title="Personal AI", css=custom_css, theme=gr.themes.Soft()) as d
         new_btn = gr.Button("+ New Chat", variant="primary")
         chat_history_list = gr.Radio(label="Saved Chats", choices=get_chat_list(), interactive=True)
 
-    chatbot = gr.Chatbot(height="75vh", show_label=False)
+    chatbot = gr.Chatbot(height="78vh", show_label=False)
     with gr.Row(visible=False) as approval_row:
         app_btn = gr.Button("Approve Karein", variant="primary")
         rej_btn = gr.Button("Cancel Karein", variant="stop")
